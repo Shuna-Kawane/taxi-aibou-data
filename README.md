@@ -6,6 +6,14 @@
 | ファイル | 中身 |
 | --- | --- |
 | `spots.json` | 豆知識の地点（近づくとテロップで出る） |
+| `events.json` | 行事・混雑・交通規制の日（開催日に予告し、近づくとテロップで出る） |
+| `calendar.json` | 祝日と、鉄道が土休日ダイヤになる日（終電の時刻を選ぶため） |
+| `restrictions.json` | 時間帯の通行規制（規制中の道に近づくとテロップで出る） |
+| `lasttrains.json` | 駅に着く最終列車の時刻（終電の30分前から予告） |
 
 - 豆知識は一般に知られている話をもとに書いています。`checked: false` のものは未確認です。
 - 走った記録や抜け道など、個人の記録はここには置きません（アプリを入れた iPhone の中だけにあります）。
+
+## 出どころ
+- `restrictions.json` は OpenStreetMap のデータから作っています。© OpenStreetMap contributors（ODbL）。現地の標識が優先です。
+- 行事の日付・祝日は Claude が調べて入れたもので、`checked: false` のものは未確認です。
