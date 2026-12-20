@@ -12,14 +12,15 @@ OUT = os.path.join(os.path.dirname(__file__), "..")
 EPS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
 def overpass(q):
-    for ep in EPS:
-        for _ in range(2):
-            try:
-                req = urllib.request.Request(ep, data=urllib.parse.urlencode({"data": q}).encode(),
-                                             headers={"User-Agent": "taxi-aibou-data-builder"})
-                return json.load(urllib.request.urlopen(req, timeout=300))
-            except Exception as e:
-                print("  retry", ep, e, file=sys.stderr); time.sleep(10)
+    wait = 20
+    for attempt in range(8):           # 混んでいるときは、待つ時間を倍にしながら取り直す
+        ep = EPS[attempt % len(EPS)]
+        try:
+            req = urllib.request.Request(ep, data=urllib.parse.urlencode({"data": q}).encode(),
+                                         headers={"User-Agent": "taxi-aibou-data-builder"})
+            return json.load(urllib.request.urlopen(req, timeout=300))
+        except Exception as e:
+            print("  retry", ep, e, "wait", wait, file=sys.stderr); time.sleep(wait); wait = min(wait * 2, 300)
     raise SystemExit("Overpass に繋がりませんでした")
 
 def dist(a, b):
@@ -150,11 +151,99 @@ def build_restrictions():
     print("時間帯の通行規制", len(out), "件")
     return out
 
+def build_places():
+    """地名（町名・字名など）・交差点・池・川の名前"""
+    q = ("[out:json][timeout:250];("
+         'node["place"~"^(suburb|quarter|neighbourhood|hamlet|village|locality|isolated_dwelling)$"]["name"]' + B + ";"
+         'node["highway"="traffic_signals"]["name"]' + B + ";"
+         'node["junction"]["name"]' + B + ";"
+         'nwr["natural"="water"]["name"]' + B + ";"
+         'nwr["landuse"="reservoir"]["name"]' + B + ";"
+         'way["waterway"~"^(river|canal|stream)$"]["name"]' + B + ";"
+         ");out center tags qt;")
+    d = overpass(q); out = []; seen = set()
+    for e in d["elements"]:
+        t = e["tags"]; n = t["name"].split(";")[0].strip()
+        if "lat" in e: la, lo = e["lat"], e["lon"]
+        elif "center" in e: la, lo = e["center"]["lat"], e["center"]["lon"]
+        else: continue
+        if "place" in t: k = "place"
+        elif t.get("highway") == "traffic_signals" or "junction" in t: k = "junction"
+        elif "waterway" in t: k = "river"
+        else: k = "water"
+        if k == "junction" and not n.endswith(("交差点", "前", "東", "西", "南", "北", "口", "町", "橋", "上ル", "下ル")) and len(n) > 20: continue
+        key = (k, n, round(la, 3), round(lo, 3))     # 同じ交差点の信号が何個もあるので1つにまとめる
+        if key in seen: continue
+        seen.add(key)
+        out.append({"k": k, "n": n, "a": round(la, 5), "o": round(lo, 5)})
+    # 浄水場の中の池などを除き、川・交差点は同じ名前が近くに重ならないようにする
+    junk = ("形成池", "ちんでん", "かくはん", "接触池", "流出帯", "取水", "減勢池", "沈殿", "ろ過", "浄水", "配水池", "調整池")
+    res = []; kept = {}
+    for x in out:
+        if x["k"] == "water" and any(j in x["n"] for j in junk): continue
+        if x["k"] in ("river", "junction", "water"):
+            gap = 600 if x["k"] == "river" else 120
+            pts = kept.setdefault((x["k"], x["n"]), [])
+            if any(dist((x["a"], x["o"]), p) < gap for p in pts): continue
+            pts.append((x["a"], x["o"]))
+        res.append(x)
+    print("地名・交差点・池・川", len(res), "件")
+    return res
+
+def build_localroads():
+    """地元の「〜道」「〜街道」などの名前の道の形（抜け道の候補として目的地との比べに使う）"""
+    q = ('[out:json][timeout:250];way["highway"~"^(primary|secondary|tertiary|unclassified|residential|living_street)$"]'
+         '["name"~"(道|街道|通|通り|小路|坂)$"]' + B + ';out geom qt;')
+    d = overpass(q)
+    skip = ("国道", "府道", "県道", "高速", "自動車道", "バイパス", "停車場線")
+    byname = {}
+    for e in d["elements"]:
+        n = e["tags"]["name"].split(";")[0].strip()
+        if any(x in n for x in skip): continue
+        g = [(p["lat"], p["lon"]) for p in e.get("geometry", [])]
+        if len(g) >= 2: byname.setdefault(n, []).append(g)
+    def merge(ways):
+        # 端がつながる道を1本ずつつなぐ（つながらないものは別の線として残す）
+        ways = [list(w) for w in ways]; lines = []
+        while ways:
+            cur = ways.pop(0); changed = True
+            while changed:
+                changed = False
+                for w in ways:
+                    if dist(cur[-1], w[0]) < 15: cur += w[1:]
+                    elif dist(cur[-1], w[-1]) < 15: cur += w[::-1][1:]
+                    elif dist(cur[0], w[-1]) < 15: cur = w[:-1] + cur
+                    elif dist(cur[0], w[0]) < 15: cur = w[::-1][:-1] + cur
+                    else: continue
+                    ways.remove(w); changed = True; break
+            lines.append(cur)
+        return lines
+    def simplify(g, step=25):
+        out = [g[0]]
+        for p in g[1:-1]:
+            if dist(out[-1], p) >= step: out.append(p)
+        out.append(g[-1]); return out
+    out = []
+    for n, ways in byname.items():
+        for i, line in enumerate(merge(ways)):
+            length = sum(dist(line[j], line[j + 1]) for j in range(len(line) - 1))
+            if length < 300: continue
+            out.append({"id": f"{n}-{i}", "name": n, "path": [[round(a, 5), round(b, 5)] for a, b in simplify(line)]})
+    print("名前の付いた地元の道", len(out), "本")
+    return out
+
 def save(name, data):
     with open(os.path.join(OUT, name), "w") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["localroads"]:
+        save("localroads.json", build_localroads()); raise SystemExit
+    if sys.argv[1:] == ["places"]:
+        save("places.json", build_places()); time.sleep(5)
+        save("localroads.json", build_localroads()); raise SystemExit
     save("street_labels.json", build_labels()); time.sleep(5)
     save("facilities.json", build_facilities()); time.sleep(5)
-    save("restrictions.json", build_restrictions())
+    save("restrictions.json", build_restrictions()); time.sleep(5)
+    save("places.json", build_places()); time.sleep(5)
+    save("localroads.json", build_localroads())
