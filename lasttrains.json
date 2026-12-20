@@ -1,0 +1,14 @@
+[
+ {"station":"JR山科","lat":34.9926,"lon":135.8159,"line":"JR琵琶湖線","from":"京都方面から（草津・米原方面行き）","weekday":"00:22","holiday":"00:22","kind":"arrive","source":"https://timetable.jr-odekake.net/station-timetable/2783013002"},
+ {"station":"JR山科","lat":34.9926,"lon":135.8159,"line":"JR湖西線","from":"京都方面から（近江今津方面行き）","weekday":"23:51","holiday":"23:51","kind":"arrive","source":"https://timetable.jr-odekake.net/station-timetable/2783014001"},
+ {"station":"JR山科","lat":34.9926,"lon":135.8159,"line":"JR琵琶湖線","from":"大津方面から（京都行き）","weekday":"00:07","holiday":"00:07","kind":"arrive","source":"https://timetable.jr-odekake.net/station-timetable/2783013001"},
+ {"station":"JR山科","lat":34.9926,"lon":135.8159,"line":"JR湖西線","from":"大津京方面から（京都行き）","weekday":"23:50","holiday":"23:50","kind":"arrive","source":"https://timetable.jr-odekake.net/station-timetable/2783013001"},
+ {"station":"地下鉄山科","lat":34.9930,"lon":135.8155,"line":"地下鉄東西線","from":"京都市役所前方面から（六地蔵行き）","weekday":"00:07","holiday":"00:07","kind":"depart","source":"https://www2.city.kyoto.lg.jp/kotsu/tikadia/hyperdia/012901.htm"},
+ {"station":"地下鉄山科","lat":34.9930,"lon":135.8155,"line":"地下鉄東西線","from":"六地蔵方面から（太秦天神川行き）","weekday":"23:41","holiday":"23:41","kind":"depart","source":"https://www2.city.kyoto.lg.jp/kotsu/tikadia/hyperdia/012900.htm"},
+ {"station":"醍醐","lat":34.9506,"lon":135.8152,"line":"地下鉄東西線","from":"山科方面から（六地蔵行き）","weekday":"00:15","holiday":"00:15","kind":"depart","source":"https://www2.city.kyoto.lg.jp/kotsu/tikadia/hyperdia/012501.htm"},
+ {"station":"地下鉄六地蔵","lat":34.9347,"lon":135.7934,"line":"地下鉄東西線","from":"醍醐方面から（終点・六地蔵着）","weekday":"00:19","holiday":"00:19","kind":"arrive","source":"https://www2.city.kyoto.lg.jp/kotsu/tikadia/diadata/tn010101_dia_utf8.csv"},
+ {"station":"京阪山科","lat":34.9937,"lon":135.8149,"line":"京阪京津線","from":"御陵方面から（びわ湖浜大津行き）","weekday":"23:23","holiday":"23:23","kind":"depart","source":"https://www.keihan.co.jp/traffic/station/assets/pdf/time/50111.pdf"},
+ {"station":"京阪山科","lat":34.9937,"lon":135.8149,"line":"京阪京津線","from":"びわ湖浜大津方面から（御陵行き）","weekday":"23:37","holiday":"23:37","kind":"depart","source":"https://www.keihan.co.jp/traffic/station/assets/pdf/time/50121.pdf"},
+ {"station":"JR六地蔵","lat":34.9339,"lon":135.7929,"line":"JR奈良線","from":"京都方面から（奈良行き）","weekday":"00:01","holiday":"00:01","kind":"arrive","source":"https://timetable.jr-odekake.net/station-timetable/2784064001"},
+ {"station":"京阪六地蔵","lat":34.9322,"lon":135.7887,"line":"京阪宇治線","from":"中書島方面から（宇治行き）","weekday":"00:04","holiday":"00:04","kind":"depart","source":"https://www.keihan.co.jp/traffic/station/assets/pdf/time/31421.pdf"}
+]
